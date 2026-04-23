@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Agent — Slides 1–4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg-page: #fafafa;
+    --bg-card: #ffffff;
+    --bg-brand: #09090b;
+    --bg-user-bubble: rgba(0, 0, 0, 0.04);
+    --border-subtle: #e4e4e7;
+    --border-subtler: #f4f4f5;
+    --text-heading: #09090b;
+    --text-muted: #71717a;
+    --text-placeholder: #a1a1aa;
+    --text-inverse: #ffffff;
+    --divider: rgba(0, 0, 0, 0.08);
+    --connected-line: rgba(0, 0, 0, 0.04);
+
+    --radius-card: 20px;
+    --radius-bubble: 20px;
+    --radius-pill: 100px;
+
+    --shadow-card:
+      0 260px 73px 0 rgba(0, 0, 0, 0),
+      0 166px 67px 0 rgba(0, 0, 0, 0.01),
+      0 94px 56px 0 rgba(0, 0, 0, 0.02),
+      0 42px 42px 0 rgba(0, 0, 0, 0.03),
+      0 10px 23px 0 rgba(0, 0, 0, 0.04);
+    --shadow-input:
+      0 4px 16px 0 rgba(0, 0, 0, 0.04),
+      0 2px 2px 0 rgba(0, 0, 0, 0.02);
+
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      Roboto, Helvetica, Arial, sans-serif;
+
+    --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /*
+      22s cycle, ~40ms per typewriter character. Keyframe percentages:
+        0–2%    empty shell (stack scrolled down Y=516px, bot-1 slot at viewport bottom)
+        2–6%    bot-1 typewriter (20 chars)
+        10–12%  auto-scroll up to Y=440px  (makes room for user-1)
+        12–15%  user-1 bubble pops up
+        16–18%  auto-scroll up to Y=344px  (makes room for bot-2-block)
+        18–29%  bot-2 line 1 typewriter (53 chars)
+        29–32%  bot-2 line 2 typewriter (14 chars)
+        32–34%  meta-1 (Just now + thumbs) fades in
+        34–41%  meta-1 holds (~1.5s reading time)
+        41–42%  meta-1 fades out
+        42–44%  auto-scroll up to Y=220px  (makes room for Mark Kent Connected + bot-3)
+        44–47%  "Mark Kent Connected" divider fades+slides in
+        44–51%  bot-3 typewriter (35 chars)
+        51–53%  meta-2 (Mark Kent • Just now + thumbs) fades in
+        56–58%  auto-scroll up to Y=124px  (makes room for user-2)
+        58–61%  user-2 bubble pops up (multi-line, wraps at 305px)
+        61–63%  meta-2 fades out
+        63–65%  auto-scroll up to Y=48px   (makes room for bot-4-block)
+        65–74%  bot-4 typewriter (50 chars)
+        74–76%  meta-3 fades in
+        76–92%  hold full state at Y=48
+        95–100% wipe out + scroll back to Y=516, loop
+
+      Auto-scroll mechanic: the .messages-stack is bottom-anchored via translateY,
+      and jumps to a new scroll stop each time a new message arrives. Early in
+      the cycle, only bot-1 is visible at the bottom of the viewport — the stack
+      is translated down Y=516px so later messages sit below the clip line.
+      Each new message triggers a scroll-up transition (2% window, ease-out), so
+      the latest message always appears at the bottom and older ones drift up.
+    */
+    --cycle: 22s;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-page);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  /* ---------- Card shell ---------- */
+  .card {
+    width: 406px;
+    height: 732px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtler);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  /* ---------- Header ---------- */
+  .header {
+    height: 64px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background:
+      linear-gradient(0deg, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0.16) 100%),
+      #09090b;
+    color: var(--text-inverse);
+    flex-shrink: 0;
+  }
+  .header .avatar {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: flex;
+  }
+  .header .avatar svg { display: block; }
+  .header .title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.28px;
+    line-height: 1.4;
+  }
+  .header .icon-btn {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .header .icon-btn svg { display: block; }
+
+  /* ---------- Messages area (20px padding, 32px gap per Figma) ---------- */
+  /* Outer .messages clips; inner .messages-stack carries the slide-down animation. */
+  .messages {
+    flex: 1;
+    overflow: hidden;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .messages-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    align-items: stretch;
+    animation: messagesScroll var(--cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+    will-change: transform;
+    transform-origin: top center;
+  }
+
+  .msg {
+    font-size: 14px;
+    line-height: 1.4;
+    letter-spacing: -0.28px;
+    color: var(--text-heading);
+    font-weight: 400;
+  }
+
+  /* Bot message 1 (typewriter) */
+  .bot-1 {
+    padding-right: 32px;
+    clip-path: inset(0 100% 0 0);
+    animation: tw-bot1 var(--cycle) infinite both;
+  }
+
+  /* User bubble (pops from below) — padding-left: 32px per Figma */
+  .user-row {
+    display: flex;
+    justify-content: flex-end;
+    padding-left: 32px;
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.85);
+    transform-origin: bottom right;
+    animation: iMessagePop var(--cycle) var(--ease-pop) infinite both;
+    will-change: transform, opacity;
+  }
+  .user-row .bubble {
+    background: var(--bg-user-bubble);
+    border-radius: var(--radius-bubble);
+    padding: 12px 16px;
+    max-width: 100%;
+  }
+  /* user-2 wraps to two lines at 273px text width (matches Figma spec) */
+  .user-row .bubble.wrap {
+    max-width: 305px; /* 273px text + 32px horizontal padding */
+  }
+
+  /* Bot message 2 (two-line typewriter) */
+  .bot-2 .tw-line {
+    display: block;
+    clip-path: inset(0 100% 0 0);
+  }
+  .bot-2 .tw-line-1 { animation: tw-bot2-line1 var(--cycle) infinite both; }
+  .bot-2 .tw-line-2 { animation: tw-bot2-line2 var(--cycle) infinite both; }
+
+  /* Bot message block wrapper (text + meta, 8px gap) */
+  .bot-2-block,
+  .bot-3-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* ---------- Meta row (appears right after the agent's text) ---------- */
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: 40px;
+  }
+  .meta-1 {
+    opacity: 0;
+    animation: meta1FadeIn var(--cycle) ease-out infinite both;
+  }
+  .meta-2 {
+    opacity: 0;
+    animation: meta2Fade var(--cycle) ease-out infinite both;
+  }
+  .meta-3 {
+    opacity: 0;
+    animation: meta3FadeIn var(--cycle) ease-out infinite both;
+  }
+  .meta .timestamp,
+  .meta .author {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .meta .dot-sep {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: -0.12px;
+    color: var(--text-muted);
+  }
+  .meta .author-group {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .meta .divider {
+    width: 1px;
+    height: 12px;
+    background: var(--divider);
+    border-radius: 0.5px;
+  }
+  .meta .reaction {
+    width: 16px;
+    height: 16px;
+    opacity: 0.5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .meta .reaction svg { display: block; }
+
+  /* ---------- "Mark Kent Connected" divider row ---------- */
+  .connected-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+    animation: connectedIn var(--cycle) ease-out infinite both;
+  }
+  .connected-divider .divider-line {
+    flex: 1;
+    height: 1px;
+    min-width: 1px;
+    background: var(--connected-line);
+  }
+  .connected-divider .label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .connected-divider .label svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+    flex-shrink: 0;
+  }
+  .connected-divider .label span {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.24px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* Bot message 3 (Mark Kent's reply — typewriter) */
+  .bot-3 {
+    padding-right: 32px;
+    clip-path: inset(0 100% 0 0);
+    animation: tw-bot3 var(--cycle) infinite both;
+  }
+
+  /* User-2 row uses its own pop so it starts later */
+  .user-row-2 {
+    animation-name: iMessagePop2;
+  }
+
+  /* Bot message 4 (Mark Kent's second reply — typewriter) */
+  .bot-4 {
+    padding-right: 32px;
+    clip-path: inset(0 100% 0 0);
+    animation: tw-bot4 var(--cycle) infinite both;
+  }
+  .bot-4-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* ---------- Input ---------- */
+  .input-wrap {
+    padding: 20px;
+    flex-shrink: 0;
+  }
+  .input {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 10px 10px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-input);
+  }
+  .input .placeholder {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.28px;
+    color: var(--text-placeholder);
+  }
+  .input .icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .input .icon svg { display: block; }
+  .input .send-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--bg-brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .input .send-btn svg { display: block; }
+
+  /* ---------- Keyframes ---------- */
+
+  /* Bot 1 typewriter: 20 chars at 2→6% */
+  @keyframes tw-bot1 {
+    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    2%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(20, end); }
+    6%   { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    92%  { clip-path: inset(0 0% 0 0); }
+    95%, 100% { clip-path: inset(0 100% 0 0); }
+  }
+
+  /* User-1 bubble iMessage pop: 12→15% */
+  @keyframes iMessagePop {
+    0%, 12%   { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
+    15%       { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    92%       { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    95%, 100% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
+  }
+
+  /* Bot 2 line 1: 53 chars at 18→29% */
+  @keyframes tw-bot2-line1 {
+    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    18%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(53, end); }
+    29%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    92%  { clip-path: inset(0 0% 0 0); }
+    95%, 100% { clip-path: inset(0 100% 0 0); }
+  }
+
+  /* Bot 2 line 2: 14 chars at 29→32% */
+  @keyframes tw-bot2-line2 {
+    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    29%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(14, end); }
+    32%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    92%  { clip-path: inset(0 0% 0 0); }
+    95%, 100% { clip-path: inset(0 100% 0 0); }
+  }
+
+  /* Meta 1 fades in 32→34%, holds through 41%, then fades out 41→42% just before Mark Kent arrives */
+  @keyframes meta1FadeIn {
+    0%, 32% { opacity: 0; }
+    34%     { opacity: 1; }
+    41%     { opacity: 1; }
+    42%     { opacity: 0; }
+    100%    { opacity: 0; }
+  }
+
+  /* Mark Kent Connected divider: 44→47% */
+  @keyframes connectedIn {
+    0%, 44%   { opacity: 0; transform: translate3d(0, 4px, 0); }
+    47%       { opacity: 1; transform: translate3d(0, 0, 0); }
+    92%       { opacity: 1; transform: translate3d(0, 0, 0); }
+    95%, 100% { opacity: 0; transform: translate3d(0, 4px, 0); }
+  }
+
+  /* Bot 3 typewriter: starts with the divider at 44%, 35 chars through 51% */
+  @keyframes tw-bot3 {
+    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    44%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(35, end); }
+    51%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    92%  { clip-path: inset(0 0% 0 0); }
+    95%, 100% { clip-path: inset(0 100% 0 0); }
+  }
+
+  /* Meta 2 appears after bot-3 (51→53%), then fades OUT at 61→63% when Mark Kent sends bot-4 */
+  @keyframes meta2Fade {
+    0%, 51% { opacity: 0; }
+    53%     { opacity: 1; }
+    61%     { opacity: 1; }
+    63%     { opacity: 0; }
+    100%    { opacity: 0; }
+  }
+
+  /* User-2 bubble iMessage pop: 58→61% (right after scroll-up at 56-58%) */
+  @keyframes iMessagePop2 {
+    0%, 58%   { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
+    61%       { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    92%       { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    95%, 100% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
+  }
+
+  /* Bot 4 typewriter: 50 chars at 65→74% (starts right after scroll-up at 63-65%) */
+  @keyframes tw-bot4 {
+    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    65%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    74%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    92%  { clip-path: inset(0 0% 0 0); }
+    95%, 100% { clip-path: inset(0 100% 0 0); }
+  }
+
+  /* Meta 3 appears RIGHT AFTER bot-4 text ends (74→76%) */
+  @keyframes meta3FadeIn {
+    0%, 74% { opacity: 0; }
+    76%     { opacity: 1; }
+    92%     { opacity: 1; }
+    95%, 100% { opacity: 0; }
+  }
+
+  /*
+    Step-scroll: stack is bottom-anchored via translateY. At each scroll stop,
+    the LATEST message's bottom aligns with the content-box bottom (y=536), so
+    new messages appear at the viewport bottom while older ones drift up.
+    Stops derived from block bottoms in stack coords:
+      bot-1 = 20, user-1 = 96, bot-2-block = 192, bot-3-block = 316,
+      user-2 = 412, bot-4-block = 488.
+    translateY = 536 - block_bottom → 516, 440, 344, 220, 124, 48.
+    Between stops the value is constant (hold); transitions are 2% windows
+    (≈440ms) with the default ease-out applied from the .messages-stack rule.
+  */
+  /*
+    Bot-1 starts at the TOP of the viewport (Y=0). As each new message
+    arrives, the stack steps UP so the older messages slide above the top
+    edge of the screen — classic SaaS-demo auto-scroll.
+    Shift amounts chosen so latest message sits roughly 2/3 down viewport.
+  */
+  @keyframes messagesScroll {
+    0%, 10%  { transform: translate3d(0, 0, 0); }
+    12%, 16% { transform: translate3d(0, -20px, 0); }
+    18%, 42% { transform: translate3d(0, -60px, 0); }
+    44%, 56% { transform: translate3d(0, -140px, 0); }
+    58%, 63% { transform: translate3d(0, -180px, 0); }
+    65%, 95% { transform: translate3d(0, -220px, 0); }
+    100%     { transform: translate3d(0, 0, 0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bot-1, .bot-2 .tw-line, .bot-3, .bot-4,
+    .user-row, .meta, .connected-divider, .messages-stack {
+      animation: none !important;
+      opacity: 1 !important;
+      clip-path: none !important;
+      transform: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="card" role="region" aria-label="AI Agent chat">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="avatar" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="32" height="32" rx="16" fill="white"/>
+          <rect x="0.5" y="0.5" width="33" height="33" rx="16.5" stroke="white" stroke-opacity="0.1"/>
+          <path d="M10.9552 17.0425C10.5868 17.1789 10.5868 17.7001 10.9552 17.8365L15.2171 19.414C15.333 19.4569 15.4243 19.5482 15.4672 19.6641L17.0441 23.9269C17.1804 24.2955 17.7017 24.2955 17.838 23.9269L19.4149 19.6641C19.4578 19.5482 19.5491 19.4569 19.665 19.414L23.9269 17.8365C24.2953 17.7001 24.2953 17.1789 23.9269 17.0425L19.665 15.465C19.5491 15.4221 19.4578 15.3308 19.4149 15.2149L17.838 10.9521C17.7017 10.5835 17.1804 10.5835 17.0441 10.9521L15.4672 15.2149C15.4243 15.3308 15.333 15.4221 15.2171 15.465L10.9552 17.0425Z" fill="#09090B"/>
+          <path d="M9.17113 11.2102C8.94296 11.2947 8.94296 11.6175 9.17113 11.702L10.546 12.2109C10.6177 12.2374 10.6743 12.294 10.7008 12.3657L11.2095 13.741C11.294 13.9692 11.6167 13.9692 11.7011 13.741L12.2099 12.3657C12.2364 12.294 12.293 12.2374 12.3647 12.2109L13.7395 11.702C13.9677 11.6175 13.9677 11.2947 13.7395 11.2102L12.3647 10.7013C12.293 10.6748 12.2364 10.6182 12.2099 10.5464L11.7011 9.17118C11.6167 8.94294 11.294 8.94294 11.2095 9.17119L10.7008 10.5464C10.6743 10.6182 10.6177 10.6748 10.546 10.7013L9.17113 11.2102Z" fill="#09090B"/>
+        </svg>
+      </div>
+      <span class="title">AI Agent</span>
+      <span class="icon-btn" aria-label="More options">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.99642 10H10.0039" stroke="white" stroke-opacity="0.64" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14.9998 10H15.0073" stroke="white" stroke-opacity="0.64" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4.99984 10H5.00732" stroke="white" stroke-opacity="0.64" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="icon-btn" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15.8337 4.1665L4.16699 15.8332M4.16699 4.1665L15.8337 15.8332" stroke="white" stroke-opacity="0.64" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages">
+      <div class="messages-stack">
+
+      <p class="msg bot-1">Hey, how can I help?</p>
+
+      <div class="user-row">
+        <div class="bubble">I’m having trouble with my recent order</div>
+      </div>
+
+      <div class="bot-2-block">
+        <p class="msg bot-2">
+          <span class="tw-line tw-line-1">I understand. Let me connect you with someone who can</span>
+          <span class="tw-line tw-line-2">help directly.</span>
+        </p>
+        <div class="meta meta-1">
+          <span class="timestamp">Just now</span>
+          <span class="divider" aria-hidden="true"></span>
+          <span class="reaction thumbs-up" role="button" aria-label="Thumbs up">
+            <svg width="16" height="16" viewBox="0 0 14.8333 12.8333" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0.75 6.74998C0.75 6.0136 1.34695 5.41665 2.08333 5.41665C3.1879 5.41665 4.08333 6.31208 4.08333 7.41665V10.0833C4.08333 11.1879 3.1879 12.0833 2.08333 12.0833C1.34695 12.0833 0.75 11.4864 0.75 10.75V6.74998Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.73583 3.62082L9.5583 4.19421C9.41282 4.66405 9.34008 4.89898 9.39602 5.08451C9.44127 5.23461 9.54062 5.36399 9.676 5.44912C9.84334 5.55434 10.0965 5.55434 10.6027 5.55434H10.8721C12.5854 5.55434 13.4421 5.55434 13.8468 6.06151C13.893 6.11948 13.9341 6.18111 13.9697 6.24576C14.281 6.81141 13.9271 7.5734 13.2193 9.09738C12.5698 10.4959 12.245 11.1952 11.642 11.6068C11.5836 11.6466 11.5237 11.6842 11.4622 11.7194C10.8274 12.0833 10.0408 12.0833 8.46761 12.0833H8.1264C6.22048 12.0833 5.26752 12.0833 4.67543 11.5096C4.08333 10.9359 4.08333 10.0126 4.08333 8.16593V7.51687C4.08333 6.5464 4.08333 6.06117 4.25556 5.61704C4.42779 5.17292 4.75757 4.80774 5.41713 4.07739L8.14474 1.05702C8.21315 0.981272 8.24736 0.943391 8.27752 0.917147C8.55903 0.672167 8.99348 0.699742 9.2396 0.978211C9.26597 1.00804 9.29479 1.04992 9.35241 1.13367C9.44255 1.26468 9.48762 1.33018 9.5269 1.39508C9.87855 1.97607 9.98495 2.66622 9.82387 3.32141C9.80588 3.39459 9.78251 3.47004 9.73583 3.62082Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="reaction thumbs-down" role="button" aria-label="Thumbs down">
+            <svg width="16" height="16" viewBox="0 0 14.8333 12.8333" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0.75 6.08334C0.75 6.81971 1.34695 7.41667 2.08333 7.41667C3.1879 7.41667 4.08333 6.52124 4.08333 5.41667V2.75C4.08333 1.64543 3.1879 0.750002 2.08333 0.750002C1.34695 0.750002 0.75 1.34696 0.75 2.08334V6.08334Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.73583 9.2125L9.5583 8.63911C9.41282 8.16926 9.34008 7.93434 9.39602 7.7488C9.44127 7.5987 9.54062 7.46932 9.676 7.3842C9.84334 7.27897 10.0965 7.27897 10.6027 7.27897H10.8721C12.5854 7.27897 13.4421 7.27897 13.8468 6.7718C13.893 6.71384 13.9341 6.65221 13.9697 6.58756C14.281 6.0219 13.9271 5.25991 13.2193 3.73593C12.5698 2.33741 12.245 1.63815 11.642 1.22657C11.5836 1.18672 11.5237 1.14914 11.4622 1.11391C10.8274 0.750002 10.0408 0.750002 8.46761 0.750002H8.1264C6.22048 0.750002 5.26752 0.750002 4.67543 1.32369C4.08333 1.89738 4.08333 2.82071 4.08333 4.66738V5.31644C4.08333 6.28691 4.08333 6.77215 4.25556 7.21627C4.42779 7.6604 4.75757 8.02557 5.41713 8.75593L8.14474 11.7763C8.21315 11.852 8.24736 11.8899 8.27752 11.9162C8.55903 12.1611 8.99348 12.1336 9.2396 11.8551C9.26597 11.8253 9.29479 11.7834 9.35241 11.6996C9.44255 11.5686 9.48762 11.5031 9.5269 11.4382C9.87855 10.8572 9.98495 10.1671 9.82387 9.5119C9.80588 9.43872 9.78251 9.36327 9.73583 9.2125Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- "Mark Kent Connected" divider row -->
+      <div class="connected-divider">
+        <div class="divider-line"></div>
+        <div class="label">
+          <svg width="16" height="16" viewBox="0 0 15.3333 15.3333" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M0 7.66667C0 3.43248 3.43248 0 7.66667 0C11.9008 0 15.3333 3.43248 15.3333 7.66667C15.3333 9.81321 14.4499 11.7552 13.0292 13.1458C11.6477 14.498 9.75375 15.3333 7.66667 15.3333C5.57958 15.3333 3.68558 14.498 2.30409 13.1458C0.883478 11.7552 0 9.81321 0 7.66667ZM5.33332 9.66667C4.24368 9.66667 3.2683 10.233 2.74262 11.0961C2.95798 11.4047 3.20166 11.6921 3.46993 11.9547C4.55258 13.0145 6.03279 13.6667 7.66667 13.6667C9.30054 13.6667 10.7808 13.0145 11.8634 11.9547C12.1317 11.6921 12.3753 11.4047 12.5907 11.0961C12.065 10.233 11.0896 9.66667 9.99999 9.66667H5.33332ZM5.33333 6.33333C5.33333 5.04467 6.378 4 7.66667 4C8.95533 4 10 5.04467 10 6.33333C10 7.622 8.95533 8.66667 7.66667 8.66667C6.378 8.66667 5.33333 7.622 5.33333 6.33333Z" fill="#71717A"/>
+          </svg>
+          <span>Mark Kent Connected</span>
+        </div>
+        <div class="divider-line"></div>
+      </div>
+
+      <!-- Mark Kent (human agent) reply + meta -->
+      <div class="bot-3-block">
+        <p class="msg bot-3">Thanks for waiting. How can I help?</p>
+        <div class="meta meta-2">
+          <span class="author-group">
+            <span class="author">Mark Kent</span>
+            <span class="dot-sep">•</span>
+            <span class="timestamp">Just now</span>
+          </span>
+          <span class="divider" aria-hidden="true"></span>
+          <span class="reaction thumbs-up" role="button" aria-label="Thumbs up">
+            <svg width="16" height="16" viewBox="0 0 14.8333 12.8333" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0.75 6.74998C0.75 6.0136 1.34695 5.41665 2.08333 5.41665C3.1879 5.41665 4.08333 6.31208 4.08333 7.41665V10.0833C4.08333 11.1879 3.1879 12.0833 2.08333 12.0833C1.34695 12.0833 0.75 11.4864 0.75 10.75V6.74998Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.73583 3.62082L9.5583 4.19421C9.41282 4.66405 9.34008 4.89898 9.39602 5.08451C9.44127 5.23461 9.54062 5.36399 9.676 5.44912C9.84334 5.55434 10.0965 5.55434 10.6027 5.55434H10.8721C12.5854 5.55434 13.4421 5.55434 13.8468 6.06151C13.893 6.11948 13.9341 6.18111 13.9697 6.24576C14.281 6.81141 13.9271 7.5734 13.2193 9.09738C12.5698 10.4959 12.245 11.1952 11.642 11.6068C11.5836 11.6466 11.5237 11.6842 11.4622 11.7194C10.8274 12.0833 10.0408 12.0833 8.46761 12.0833H8.1264C6.22048 12.0833 5.26752 12.0833 4.67543 11.5096C4.08333 10.9359 4.08333 10.0126 4.08333 8.16593V7.51687C4.08333 6.5464 4.08333 6.06117 4.25556 5.61704C4.42779 5.17292 4.75757 4.80774 5.41713 4.07739L8.14474 1.05702C8.21315 0.981272 8.24736 0.943391 8.27752 0.917147C8.55903 0.672167 8.99348 0.699742 9.2396 0.978211C9.26597 1.00804 9.29479 1.04992 9.35241 1.13367C9.44255 1.26468 9.48762 1.33018 9.5269 1.39508C9.87855 1.97607 9.98495 2.66622 9.82387 3.32141C9.80588 3.39459 9.78251 3.47004 9.73583 3.62082Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="reaction thumbs-down" role="button" aria-label="Thumbs down">
+            <svg width="16" height="16" viewBox="0 0 14.8333 12.8333" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0.75 6.08334C0.75 6.81971 1.34695 7.41667 2.08333 7.41667C3.1879 7.41667 4.08333 6.52124 4.08333 5.41667V2.75C4.08333 1.64543 3.1879 0.750002 2.08333 0.750002C1.34695 0.750002 0.75 1.34696 0.75 2.08334V6.08334Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.73583 9.2125L9.5583 8.63911C9.41282 8.16926 9.34008 7.93434 9.39602 7.7488C9.44127 7.5987 9.54062 7.46932 9.676 7.3842C9.84334 7.27897 10.0965 7.27897 10.6027 7.27897H10.8721C12.5854 7.27897 13.4421 7.27897 13.8468 6.7718C13.893 6.71384 13.9341 6.65221 13.9697 6.58756C14.281 6.0219 13.9271 5.25991 13.2193 3.73593C12.5698 2.33741 12.245 1.63815 11.642 1.22657C11.5836 1.18672 11.5237 1.14914 11.4622 1.11391C10.8274 0.750002 10.0408 0.750002 8.46761 0.750002H8.1264C6.22048 0.750002 5.26752 0.750002 4.67543 1.32369C4.08333 1.89738 4.08333 2.82071 4.08333 4.66738V5.31644C4.08333 6.28691 4.08333 6.77215 4.25556 7.21627C4.42779 7.6604 4.75757 8.02557 5.41713 8.75593L8.14474 11.7763C8.21315 11.852 8.24736 11.8899 8.27752 11.9162C8.55903 12.1611 8.99348 12.1336 9.2396 11.8551C9.26597 11.8253 9.29479 11.7834 9.35241 11.6996C9.44255 11.5686 9.48762 11.5031 9.5269 11.4382C9.87855 10.8572 9.98495 10.1671 9.82387 9.5119C9.80588 9.43872 9.78251 9.36327 9.73583 9.2125Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- User-2 follow-up (slide 3) — wraps to 2 lines at 273px text width -->
+      <div class="user-row user-row-2">
+        <div class="bubble wrap">My order was marked delivered but I never received it</div>
+      </div>
+
+      <!-- Mark Kent's second reply (slide 4) + meta-3 -->
+      <div class="bot-4-block">
+        <p class="msg bot-4">Let me pull up your order. Give me just a moment.</p>
+        <div class="meta meta-3">
+          <span class="author-group">
+            <span class="author">Mark Kent</span>
+            <span class="dot-sep">•</span>
+            <span class="timestamp">Just now</span>
+          </span>
+          <span class="divider" aria-hidden="true"></span>
+          <span class="reaction thumbs-up" role="button" aria-label="Thumbs up">
+            <svg width="16" height="16" viewBox="0 0 14.8333 12.8333" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0.75 6.74998C0.75 6.0136 1.34695 5.41665 2.08333 5.41665C3.1879 5.41665 4.08333 6.31208 4.08333 7.41665V10.0833C4.08333 11.1879 3.1879 12.0833 2.08333 12.0833C1.34695 12.0833 0.75 11.4864 0.75 10.75V6.74998Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.73583 3.62082L9.5583 4.19421C9.41282 4.66405 9.34008 4.89898 9.39602 5.08451C9.44127 5.23461 9.54062 5.36399 9.676 5.44912C9.84334 5.55434 10.0965 5.55434 10.6027 5.55434H10.8721C12.5854 5.55434 13.4421 5.55434 13.8468 6.06151C13.893 6.11948 13.9341 6.18111 13.9697 6.24576C14.281 6.81141 13.9271 7.5734 13.2193 9.09738C12.5698 10.4959 12.245 11.1952 11.642 11.6068C11.5836 11.6466 11.5237 11.6842 11.4622 11.7194C10.8274 12.0833 10.0408 12.0833 8.46761 12.0833H8.1264C6.22048 12.0833 5.26752 12.0833 4.67543 11.5096C4.08333 10.9359 4.08333 10.0126 4.08333 8.16593V7.51687C4.08333 6.5464 4.08333 6.06117 4.25556 5.61704C4.42779 5.17292 4.75757 4.80774 5.41713 4.07739L8.14474 1.05702C8.21315 0.981272 8.24736 0.943391 8.27752 0.917147C8.55903 0.672167 8.99348 0.699742 9.2396 0.978211C9.26597 1.00804 9.29479 1.04992 9.35241 1.13367C9.44255 1.26468 9.48762 1.33018 9.5269 1.39508C9.87855 1.97607 9.98495 2.66622 9.82387 3.32141C9.80588 3.39459 9.78251 3.47004 9.73583 3.62082Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="reaction thumbs-down" role="button" aria-label="Thumbs down">
+            <svg width="16" height="16" viewBox="0 0 14.8333 12.8333" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0.75 6.08334C0.75 6.81971 1.34695 7.41667 2.08333 7.41667C3.1879 7.41667 4.08333 6.52124 4.08333 5.41667V2.75C4.08333 1.64543 3.1879 0.750002 2.08333 0.750002C1.34695 0.750002 0.75 1.34696 0.75 2.08334V6.08334Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.73583 9.2125L9.5583 8.63911C9.41282 8.16926 9.34008 7.93434 9.39602 7.7488C9.44127 7.5987 9.54062 7.46932 9.676 7.3842C9.84334 7.27897 10.0965 7.27897 10.6027 7.27897H10.8721C12.5854 7.27897 13.4421 7.27897 13.8468 6.7718C13.893 6.71384 13.9341 6.65221 13.9697 6.58756C14.281 6.0219 13.9271 5.25991 13.2193 3.73593C12.5698 2.33741 12.245 1.63815 11.642 1.22657C11.5836 1.18672 11.5237 1.14914 11.4622 1.11391C10.8274 0.750002 10.0408 0.750002 8.46761 0.750002H8.1264C6.22048 0.750002 5.26752 0.750002 4.67543 1.32369C4.08333 1.89738 4.08333 2.82071 4.08333 4.66738V5.31644C4.08333 6.28691 4.08333 6.77215 4.25556 7.21627C4.42779 7.6604 4.75757 8.02557 5.41713 8.75593L8.14474 11.7763C8.21315 11.852 8.24736 11.8899 8.27752 11.9162C8.55903 12.1611 8.99348 12.1336 9.2396 11.8551C9.26597 11.8253 9.29479 11.7834 9.35241 11.6996C9.44255 11.5686 9.48762 11.5031 9.5269 11.4382C9.87855 10.8572 9.98495 10.1671 9.82387 9.5119C9.80588 9.43872 9.78251 9.36327 9.73583 9.2125Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      </div><!-- /.messages-stack -->
+    </div>
+
+    <!-- Input -->
+    <div class="input-wrap">
+      <div class="input">
+        <span class="icon" aria-label="Attach">
+          <svg width="20" height="20" viewBox="0 0 8.16667 18.1667" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0.75 5.75V4.08333C0.75 2.24238 2.24238 0.75 4.08333 0.75C5.92428 0.75 7.41667 2.24238 7.41667 4.08333V14.0833C7.41667 15.9243 5.92428 17.4167 4.08333 17.4167C2.24238 17.4167 0.75 15.9243 0.75 14.0833V10.3333C0.75 9.18274 1.68274 8.25 2.83333 8.25C3.98393 8.25 4.91667 9.18274 4.91667 10.3333V12.4167" stroke="#71717A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="placeholder">Ask a question…</span>
+        <span class="icon" aria-label="Microphone">
+          <svg width="20" height="20" viewBox="0 0 14.8333 18.1667" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M11.5833 4.91667V8.25C11.5833 10.5512 9.71785 12.4167 7.41667 12.4167C5.11548 12.4167 3.25 10.5512 3.25 8.25V4.91667C3.25 2.61548 5.11548 0.75 7.41667 0.75C9.71785 0.75 11.5833 2.61548 11.5833 4.91667Z" stroke="#71717A" stroke-width="1.5"/>
+            <path d="M14.0833 8.25C14.0833 11.9319 11.0986 14.9167 7.41667 14.9167M7.41667 14.9167C3.73477 14.9167 0.75 11.9319 0.75 8.25M7.41667 14.9167V17.4167M7.41667 17.4167H9.91667M7.41667 17.4167H4.91667" stroke="#71717A" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="send-btn" aria-label="Send">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2C12.5523 2 13 2.44772 13 3V21C13 21.5523 12.5523 22 12 22C11.4477 22 11 21.5523 11 21V3C11 2.44772 11.4477 2 12 2ZM8 5C8.55228 5 9 5.44772 9 6V18C9 18.5523 8.55228 19 8 19C7.44772 19 7 18.5523 7 18V6C7 5.44772 7.44772 5 8 5ZM16 5C16.5523 5 17 5.44772 17 6V18C17 18.5523 16.5523 19 16 19C15.4477 19 15 18.5523 15 18V6C15 5.44772 15.4477 5 16 5ZM4 10C4.55228 10 5 10.4477 5 11V13C5 13.5523 4.55228 14 4 14C3.44772 14 3 13.5523 3 13V11C3 10.4477 3.44772 10 4 10ZM20 10C20.5523 10 21 10.4477 21 11V13C21 13.5523 20.5523 14 20 14C19.4477 14 19 13.5523 19 13V11C19 10.4477 19.4477 10 20 10Z" fill="white"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
