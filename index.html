@@ -39,41 +39,47 @@
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
       Roboto, Helvetica, Arial, sans-serif;
 
+    /* Curated easings (Emil Kowalski's "Animations on the Web"):
+       - ease-out for entering elements (bubbles, meta, divider)
+       - ease-in-out for on-screen movement (the stack scroll)
+       - the overshoot "pop" stays for the iMessage-style bubble */
     --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+    /* Smoother on-screen movement (Material standard) — used by the stack scroll */
+    --ease-scroll: cubic-bezier(0.4, 0, 0.2, 1);
 
     /*
-      22s cycle, ~40ms per typewriter character. Keyframe percentages:
-        0–2%    empty shell (stack scrolled down Y=516px, bot-1 slot at viewport bottom)
-        2–6%    bot-1 typewriter (20 chars)
-        10–12%  auto-scroll up to Y=440px  (makes room for user-1)
-        12–15%  user-1 bubble pops up
-        16–18%  auto-scroll up to Y=344px  (makes room for bot-2-block)
-        18–29%  bot-2 line 1 typewriter (53 chars)
-        29–32%  bot-2 line 2 typewriter (14 chars)
-        32–34%  meta-1 (Just now + thumbs) fades in
-        34–41%  meta-1 holds (~1.5s reading time)
-        41–42%  meta-1 fades out
-        42–44%  auto-scroll up to Y=220px  (makes room for Mark Kent Connected + bot-3)
-        44–47%  "Mark Kent Connected" divider fades+slides in
-        44–51%  bot-3 typewriter (35 chars)
-        51–53%  meta-2 (Mark Kent • Just now + thumbs) fades in
-        56–58%  auto-scroll up to Y=124px  (makes room for user-2)
-        58–61%  user-2 bubble pops up (multi-line, wraps at 305px)
-        61–63%  meta-2 fades out
-        63–65%  auto-scroll up to Y=48px   (makes room for bot-4-block)
-        65–74%  bot-4 typewriter (50 chars)
-        74–76%  meta-3 fades in
-        76–92%  hold full state at Y=48
-        95–100% wipe out + scroll back to Y=516, loop
+      18s cycle, ~25ms per typewriter character. Keyframe percentages:
+        0–2%      empty shell (stack at Y=0 — bot-1 slot waiting at top)
+        2–4.8%    bot-1 typewriter (20 chars) — "Hey, how can I help?"
+        5–7%      meta-0 (Just now + thumbs) fades in below bot-1
+        16–18%    meta-0 fades out (before bot-2, the next AGENT msg)
+        12–15%    user-1 bubble pops up
+        18–25%    bot-2 line 1 typewriter (53 chars)
+        25–27%    bot-2 line 2 typewriter (14 chars)
+        28–30%    meta-1 (Just now + thumbs) fades in below bot-2, stays
+        44–47%    "Mark Kent Connected" divider fades+slides in
+        44–49%    bot-3 typewriter (35 chars)
+        49–51%    meta-2 (Mark Kent • Just now + thumbs) fades in
+        63–64%    meta-2 fades out (before bot-4, the next AGENT msg)
+        50–56%    FIRST scroll nudge — Y=-30px, smooth Material ease (~1.08s)
+        58–61%    user-2 bubble pops up
+        62–68%    SECOND scroll nudge — Y=-75px (~1.08s)
+        65–72%    bot-4 typewriter (50 chars)
+        72–74%    meta-3 fades in below bot-4, stays
+        73–79%    THIRD scroll nudge — Y=-110px (~1.08s, primary settle)
+        79–92%    slow continuous drift Y=-110 → -150 (~2.34s, prevents
+                  the cycle from feeling static after bot-4 lands)
+        95–100%   wipe out + reset to Y=0, loop
 
-      Auto-scroll mechanic: the .messages-stack is bottom-anchored via translateY,
-      and jumps to a new scroll stop each time a new message arrives. Early in
-      the cycle, only bot-1 is visible at the bottom of the viewport — the stack
-      is translated down Y=516px so later messages sit below the clip line.
-      Each new message triggers a scroll-up transition (2% window, ease-out), so
-      the latest message always appears at the bottom and older ones drift up.
+      Each agent's meta fades in and fades out before the NEXT agent
+      message (not before user replies). Layout stays static — invisible
+      metas keep their reserved 24px so there's no layout shift (Emil's
+      "transform + opacity only" rule). Stack height = 512px; viewport =
+      536px so content fits and the 3 scroll nudges are gentle aesthetic
+      shifts on Material ease (--ease-scroll), not content-hiding jumps.
     */
-    --cycle: 22s;
+    --cycle: 18s;
   }
 
   * { box-sizing: border-box; }
@@ -112,17 +118,27 @@
   }
 
   /* ---------- Header ---------- */
+  /* Two-gap structure per Figma node 1:20918:
+       - 12px between avatar and "AI Agent" (inside .title-group)
+       - 16px between .title-group, more, and close at the .header level */
   .header {
     height: 64px;
     padding: 16px 20px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
     background:
       linear-gradient(0deg, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0.16) 100%),
       #09090b;
     color: var(--text-inverse);
     flex-shrink: 0;
+  }
+  .header .title-group {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
   }
   .header .avatar {
     width: 32px;
@@ -131,12 +147,19 @@
     display: flex;
   }
   .header .avatar svg { display: block; }
+  /* Ambient twinkle on the small sparkle — keeps the frame alive during read moments */
+  .header .avatar .sparkle-pulse {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: sparklePulse 2.8s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
   .header .title {
-    flex: 1;
     font-size: 14px;
     font-weight: 600;
     letter-spacing: -0.28px;
     line-height: 1.4;
+    white-space: nowrap;
   }
   .header .icon-btn {
     width: 20px;
@@ -163,12 +186,20 @@
     flex-direction: column;
     gap: 32px;
     align-items: stretch;
-    animation: messagesScroll var(--cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite both;
-    will-change: transform;
+    /* Two parallel animations on the stack:
+         - messagesScroll handles the translateY step-scroll
+         - stackFadeCycle gently fades the whole stack in at loop-start and
+           out at loop-end, so the wipe-out at 95-100% reads as one unified
+           exit instead of individual elements snap-resetting */
+    animation:
+      messagesScroll  var(--cycle) var(--ease-scroll) infinite both,
+      stackFadeCycle  var(--cycle) linear              infinite both;
+    will-change: transform, opacity;
     transform-origin: top center;
   }
 
   .msg {
+    margin: 0; /* kill browser default <p> margins so .bot-N-block gap: 8px matches Figma */
     font-size: 14px;
     line-height: 1.4;
     letter-spacing: -0.28px;
@@ -181,6 +212,11 @@
     padding-right: 32px;
     clip-path: inset(0 100% 0 0);
     animation: tw-bot1 var(--cycle) infinite both;
+  }
+  .bot-1-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   /* User bubble (pops from below) — padding-left: 32px per Figma */
@@ -199,6 +235,11 @@
     border-radius: var(--radius-bubble);
     padding: 12px 16px;
     max-width: 100%;
+    font-size: 14px;
+    line-height: 1.4;
+    letter-spacing: -0.28px;
+    font-weight: 400;
+    color: var(--text-heading);
   }
   /* user-2 wraps to two lines at 273px text width (matches Figma spec) */
   .user-row .bubble.wrap {
@@ -228,18 +269,18 @@
     gap: 12px;
     padding-right: 40px;
   }
-  .meta-1 {
-    opacity: 0;
-    animation: meta1FadeIn var(--cycle) ease-out infinite both;
-  }
-  .meta-2 {
-    opacity: 0;
-    animation: meta2Fade var(--cycle) ease-out infinite both;
-  }
+  .meta-0,
+  .meta-1,
+  .meta-2,
   .meta-3 {
     opacity: 0;
-    animation: meta3FadeIn var(--cycle) ease-out infinite both;
+    transform: translate3d(0, 4px, 0);
+    will-change: transform, opacity;
   }
+  .meta-0 { animation: meta0FadeIn var(--cycle) var(--ease-out-quart) infinite both; }
+  .meta-1 { animation: meta1FadeIn var(--cycle) var(--ease-out-quart) infinite both; }
+  .meta-2 { animation: meta2FadeIn  var(--cycle) var(--ease-out-quart) infinite both; }
+  .meta-3 { animation: meta3FadeIn var(--cycle) var(--ease-out-quart) infinite both; }
   .meta .timestamp,
   .meta .author {
     font-size: 12px;
@@ -251,7 +292,7 @@
   }
   .meta .dot-sep {
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 100;
     line-height: 1.3;
     letter-spacing: -0.12px;
     color: var(--text-muted);
@@ -265,7 +306,7 @@
     width: 1px;
     height: 12px;
     background: var(--divider);
-    border-radius: 0.5px;
+    border-radius: 3px;
   }
   .meta .reaction {
     width: 16px;
@@ -285,7 +326,8 @@
     gap: 12px;
     opacity: 0;
     transform: translate3d(0, 4px, 0);
-    animation: connectedIn var(--cycle) ease-out infinite both;
+    animation: connectedIn var(--cycle) var(--ease-out-quart) infinite both;
+    will-change: transform, opacity;
   }
   .connected-divider .divider-line {
     flex: 1;
@@ -371,6 +413,14 @@
     justify-content: center;
   }
   .input .icon svg { display: block; }
+  /* Mic + Send group — Figma nests these with 12px gap (node 600:9569),
+     while the rest of the input chain uses 8px. */
+  .input-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
   .input .send-btn {
     width: 32px;
     height: 32px;
@@ -385,11 +435,11 @@
 
   /* ---------- Keyframes ---------- */
 
-  /* Bot 1 typewriter: 20 chars at 2→6% */
+  /* Bot 1 typewriter: 20 chars at 2→4.8% (~31ms/char) */
   @keyframes tw-bot1 {
     0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
     2%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(20, end); }
-    6%   { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    4.8% { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
     92%  { clip-path: inset(0 0% 0 0); }
     95%, 100% { clip-path: inset(0 100% 0 0); }
   }
@@ -402,31 +452,40 @@
     95%, 100% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
   }
 
-  /* Bot 2 line 1: 53 chars at 18→29% */
+  /* Bot 2 line 1: 53 chars at 18→25% (~29ms/char) */
   @keyframes tw-bot2-line1 {
     0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
     18%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(53, end); }
-    29%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    25%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
     92%  { clip-path: inset(0 0% 0 0); }
     95%, 100% { clip-path: inset(0 100% 0 0); }
   }
 
-  /* Bot 2 line 2: 14 chars at 29→32% */
+  /* Bot 2 line 2: 14 chars at 25→27% (~31ms/char, kicks in immediately after line 1) */
   @keyframes tw-bot2-line2 {
     0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    29%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(14, end); }
-    32%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    25%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(14, end); }
+    27%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
     92%  { clip-path: inset(0 0% 0 0); }
     95%, 100% { clip-path: inset(0 100% 0 0); }
   }
 
-  /* Meta 1 fades in 32→34%, holds through 41%, then fades out 41→42% just before Mark Kent arrives */
+  /* Meta 0 (under bot-1): fades in 5→7%, fades out 16→18% before bot-2 (next agent msg) */
+  @keyframes meta0FadeIn {
+    0%, 5%   { opacity: 0; transform: translate3d(0, 4px, 0); }
+    7%       { opacity: 1; transform: translate3d(0, 0, 0); }
+    16%      { opacity: 1; transform: translate3d(0, 0, 0); }
+    18%      { opacity: 0; transform: translate3d(0, 4px, 0); }
+    100%     { opacity: 0; transform: translate3d(0, 4px, 0); }
+  }
+
+  /* Meta 1 (under bot-2): fades in 28→30%, fades out 42→43% before Mark Kent connects */
   @keyframes meta1FadeIn {
-    0%, 32% { opacity: 0; }
-    34%     { opacity: 1; }
-    41%     { opacity: 1; }
-    42%     { opacity: 0; }
-    100%    { opacity: 0; }
+    0%, 28% { opacity: 0; transform: translate3d(0, 4px, 0); }
+    30%     { opacity: 1; transform: translate3d(0, 0, 0); }
+    42%     { opacity: 1; transform: translate3d(0, 0, 0); }
+    43%     { opacity: 0; transform: translate3d(0, 4px, 0); }
+    100%    { opacity: 0; transform: translate3d(0, 4px, 0); }
   }
 
   /* Mark Kent Connected divider: 44→47% */
@@ -437,22 +496,22 @@
     95%, 100% { opacity: 0; transform: translate3d(0, 4px, 0); }
   }
 
-  /* Bot 3 typewriter: starts with the divider at 44%, 35 chars through 51% */
+  /* Bot 3 typewriter: starts with the divider at 44%, 35 chars through 49% (~31ms/char) */
   @keyframes tw-bot3 {
     0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
     44%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(35, end); }
-    51%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    49%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
     92%  { clip-path: inset(0 0% 0 0); }
     95%, 100% { clip-path: inset(0 100% 0 0); }
   }
 
-  /* Meta 2 appears after bot-3 (51→53%), then fades OUT at 61→63% when Mark Kent sends bot-4 */
-  @keyframes meta2Fade {
-    0%, 51% { opacity: 0; }
-    53%     { opacity: 1; }
-    61%     { opacity: 1; }
-    63%     { opacity: 0; }
-    100%    { opacity: 0; }
+  /* Meta 2 (under bot-3): fades in 49→51%, fades out 63→64% before bot-4 (next agent msg) */
+  @keyframes meta2FadeIn {
+    0%, 49% { opacity: 0; transform: translate3d(0, 4px, 0); }
+    51%     { opacity: 1; transform: translate3d(0, 0, 0); }
+    63%     { opacity: 1; transform: translate3d(0, 0, 0); }
+    64%     { opacity: 0; transform: translate3d(0, 4px, 0); }
+    100%    { opacity: 0; transform: translate3d(0, 4px, 0); }
   }
 
   /* User-2 bubble iMessage pop: 58→61% (right after scroll-up at 56-58%) */
@@ -463,48 +522,67 @@
     95%, 100% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
   }
 
-  /* Bot 4 typewriter: 50 chars at 65→74% (starts right after scroll-up at 63-65%) */
+  /* Bot 4 typewriter: 50 chars at 65→72% (~31ms/char, starts right after scroll-up at 63-65%) */
   @keyframes tw-bot4 {
     0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
     65%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
-    74%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
+    72%  { clip-path: inset(0 0% 0 0);   animation-timing-function: linear; }
     92%  { clip-path: inset(0 0% 0 0); }
     95%, 100% { clip-path: inset(0 100% 0 0); }
   }
 
-  /* Meta 3 appears RIGHT AFTER bot-4 text ends (74→76%) */
+  /* Meta 3 appears RIGHT AFTER bot-4 text ends (72→74%) */
   @keyframes meta3FadeIn {
-    0%, 74% { opacity: 0; }
-    76%     { opacity: 1; }
-    92%     { opacity: 1; }
+    0%, 72% { opacity: 0; transform: translate3d(0, 4px, 0); }
+    74%     { opacity: 1; transform: translate3d(0, 0, 0); }
+    92%     { opacity: 1; transform: translate3d(0, 0, 0); }
+    95%, 100% { opacity: 0; transform: translate3d(0, 4px, 0); }
+  }
+
+  /* Ambient twinkle on the header sparkle — gentle scale + opacity breathe */
+  @keyframes sparklePulse {
+    0%, 100% { transform: scale(1);    opacity: 0.7; }
+    50%      { transform: scale(1.22); opacity: 1;   }
+  }
+
+  /* Soft loop transition — fades the whole stack in at cycle-start and out at
+     cycle-end, covering the 95-100% individual wipe-out with a unified fade. */
+  @keyframes stackFadeCycle {
+    0%        { opacity: 0; }
+    2%        { opacity: 1; }
+    88%       { opacity: 1; }
     95%, 100% { opacity: 0; }
   }
 
+
   /*
-    Step-scroll: stack is bottom-anchored via translateY. At each scroll stop,
-    the LATEST message's bottom aligns with the content-box bottom (y=536), so
-    new messages appear at the viewport bottom while older ones drift up.
-    Stops derived from block bottoms in stack coords:
-      bot-1 = 20, user-1 = 96, bot-2-block = 192, bot-3-block = 316,
-      user-2 = 412, bot-4-block = 488.
-    translateY = 536 - block_bottom → 516, 440, 344, 220, 124, 48.
-    Between stops the value is constant (hold); transitions are 2% windows
-    (≈440ms) with the default ease-out applied from the .messages-stack rule.
-  */
-  /*
-    Bot-1 starts at the TOP of the viewport (Y=0). As each new message
-    arrives, the stack steps UP so the older messages slide above the top
-    edge of the screen — classic SaaS-demo auto-scroll.
-    Shift amounts chosen so latest message sits roughly 2/3 down viewport.
+    Settle-first scroll pattern.
+
+    Now bot-1 has its own meta-0 ("Just now"), so the bot-1-block is 44px
+    tall (was 20px). New stack height = 512px in a 536px viewport — still
+    fits with 24px buffer, so the three scrolls are gentle aesthetic
+    nudges. Smooth Material easing (--ease-scroll) over 6% windows
+    (~1.08s glide) keeps each shift soft instead of snapping.
+
+    Block bottoms in stack coords: bot-1-block=44, user-1=120,
+    bot-2-block=216, connected=264, bot-3-block=340, user-2=436,
+    bot-4-block=512. Middle of viewport = 268px; bot-3-block bottom 340
+    is "slightly below the middle" — the first moment scrolling kicks in.
   */
   @keyframes messagesScroll {
-    0%, 10%  { transform: translate3d(0, 0, 0); }
-    12%, 16% { transform: translate3d(0, -20px, 0); }
-    18%, 42% { transform: translate3d(0, -60px, 0); }
-    44%, 56% { transform: translate3d(0, -140px, 0); }
-    58%, 63% { transform: translate3d(0, -180px, 0); }
-    65%, 95% { transform: translate3d(0, -220px, 0); }
-    100%     { transform: translate3d(0, 0, 0); }
+    /* Hold at top through bot-3 typewriter + meta-2 arrival */
+    0%, 50%  { transform: translate3d(0, 0, 0); }
+    /* First nudge: small lift once content has crossed the midline (~1.08s) */
+    56%, 62% { transform: translate3d(0, -30px, 0); }
+    /* Second nudge: user-2 landed — shift to keep the latest in view */
+    68%, 73% { transform: translate3d(0, -75px, 0); }
+    /* Third nudge: bot-4 has typed — primary settle */
+    79%      { transform: translate3d(0, -110px, 0); }
+    /* Slow continuous drift for the last 13% (~2.3s) so the cycle never
+       feels static after the last message — content keeps subtly settling. */
+    92%      { transform: translate3d(0, -150px, 0); }
+    /* Reset during the wipe-out */
+    95%, 100% { transform: translate3d(0, 0, 0); }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -515,6 +593,10 @@
       clip-path: none !important;
       transform: none !important;
     }
+    .sparkle-pulse {
+      animation: none !important;
+      transform: none !important;
+    }
   }
 </style>
 </head>
@@ -523,15 +605,17 @@
 
     <!-- Header -->
     <div class="header">
-      <div class="avatar" aria-hidden="true">
-        <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="1" y="1" width="32" height="32" rx="16" fill="white"/>
-          <rect x="0.5" y="0.5" width="33" height="33" rx="16.5" stroke="white" stroke-opacity="0.1"/>
-          <path d="M10.9552 17.0425C10.5868 17.1789 10.5868 17.7001 10.9552 17.8365L15.2171 19.414C15.333 19.4569 15.4243 19.5482 15.4672 19.6641L17.0441 23.9269C17.1804 24.2955 17.7017 24.2955 17.838 23.9269L19.4149 19.6641C19.4578 19.5482 19.5491 19.4569 19.665 19.414L23.9269 17.8365C24.2953 17.7001 24.2953 17.1789 23.9269 17.0425L19.665 15.465C19.5491 15.4221 19.4578 15.3308 19.4149 15.2149L17.838 10.9521C17.7017 10.5835 17.1804 10.5835 17.0441 10.9521L15.4672 15.2149C15.4243 15.3308 15.333 15.4221 15.2171 15.465L10.9552 17.0425Z" fill="#09090B"/>
-          <path d="M9.17113 11.2102C8.94296 11.2947 8.94296 11.6175 9.17113 11.702L10.546 12.2109C10.6177 12.2374 10.6743 12.294 10.7008 12.3657L11.2095 13.741C11.294 13.9692 11.6167 13.9692 11.7011 13.741L12.2099 12.3657C12.2364 12.294 12.293 12.2374 12.3647 12.2109L13.7395 11.702C13.9677 11.6175 13.9677 11.2947 13.7395 11.2102L12.3647 10.7013C12.293 10.6748 12.2364 10.6182 12.2099 10.5464L11.7011 9.17118C11.6167 8.94294 11.294 8.94294 11.2095 9.17119L10.7008 10.5464C10.6743 10.6182 10.6177 10.6748 10.546 10.7013L9.17113 11.2102Z" fill="#09090B"/>
-        </svg>
+      <div class="title-group">
+        <div class="avatar" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="1" y="1" width="32" height="32" rx="16" fill="white"/>
+            <rect x="0.5" y="0.5" width="33" height="33" rx="16.5" stroke="white" stroke-opacity="0.1"/>
+            <path d="M10.9552 17.0425C10.5868 17.1789 10.5868 17.7001 10.9552 17.8365L15.2171 19.414C15.333 19.4569 15.4243 19.5482 15.4672 19.6641L17.0441 23.9269C17.1804 24.2955 17.7017 24.2955 17.838 23.9269L19.4149 19.6641C19.4578 19.5482 19.5491 19.4569 19.665 19.414L23.9269 17.8365C24.2953 17.7001 24.2953 17.1789 23.9269 17.0425L19.665 15.465C19.5491 15.4221 19.4578 15.3308 19.4149 15.2149L17.838 10.9521C17.7017 10.5835 17.1804 10.5835 17.0441 10.9521L15.4672 15.2149C15.4243 15.3308 15.333 15.4221 15.2171 15.465L10.9552 17.0425Z" fill="#09090B"/>
+            <path class="sparkle-pulse" d="M9.17113 11.2102C8.94296 11.2947 8.94296 11.6175 9.17113 11.702L10.546 12.2109C10.6177 12.2374 10.6743 12.294 10.7008 12.3657L11.2095 13.741C11.294 13.9692 11.6167 13.9692 11.7011 13.741L12.2099 12.3657C12.2364 12.294 12.293 12.2374 12.3647 12.2109L13.7395 11.702C13.9677 11.6175 13.9677 11.2947 13.7395 11.2102L12.3647 10.7013C12.293 10.6748 12.2364 10.6182 12.2099 10.5464L11.7011 9.17118C11.6167 8.94294 11.294 8.94294 11.2095 9.17119L10.7008 10.5464C10.6743 10.6182 10.6177 10.6748 10.546 10.7013L9.17113 11.2102Z" fill="#09090B"/>
+          </svg>
+        </div>
+        <span class="title">AI Agent</span>
       </div>
-      <span class="title">AI Agent</span>
       <span class="icon-btn" aria-label="More options">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M9.99642 10H10.0039" stroke="white" stroke-opacity="0.64" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -550,7 +634,25 @@
     <div class="messages">
       <div class="messages-stack">
 
-      <p class="msg bot-1">Hey, how can I help?</p>
+      <div class="bot-1-block">
+        <p class="msg bot-1">Hey, how can I help?</p>
+        <div class="meta meta-0">
+          <span class="timestamp">Just now</span>
+          <span class="divider" aria-hidden="true"></span>
+          <span class="reaction thumbs-up" role="button" aria-label="Thumbs up">
+            <svg width="16" height="16" viewBox="0 0 14.8333 12.8333" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0.75 6.74998C0.75 6.0136 1.34695 5.41665 2.08333 5.41665C3.1879 5.41665 4.08333 6.31208 4.08333 7.41665V10.0833C4.08333 11.1879 3.1879 12.0833 2.08333 12.0833C1.34695 12.0833 0.75 11.4864 0.75 10.75V6.74998Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.73583 3.62082L9.5583 4.19421C9.41282 4.66405 9.34008 4.89898 9.39602 5.08451C9.44127 5.23461 9.54062 5.36399 9.676 5.44912C9.84334 5.55434 10.0965 5.55434 10.6027 5.55434H10.8721C12.5854 5.55434 13.4421 5.55434 13.8468 6.06151C13.893 6.11948 13.9341 6.18111 13.9697 6.24576C14.281 6.81141 13.9271 7.5734 13.2193 9.09738C12.5698 10.4959 12.245 11.1952 11.642 11.6068C11.5836 11.6466 11.5237 11.6842 11.4622 11.7194C10.8274 12.0833 10.0408 12.0833 8.46761 12.0833H8.1264C6.22048 12.0833 5.26752 12.0833 4.67543 11.5096C4.08333 10.9359 4.08333 10.0126 4.08333 8.16593V7.51687C4.08333 6.5464 4.08333 6.06117 4.25556 5.61704C4.42779 5.17292 4.75757 4.80774 5.41713 4.07739L8.14474 1.05702C8.21315 0.981272 8.24736 0.943391 8.27752 0.917147C8.55903 0.672167 8.99348 0.699742 9.2396 0.978211C9.26597 1.00804 9.29479 1.04992 9.35241 1.13367C9.44255 1.26468 9.48762 1.33018 9.5269 1.39508C9.87855 1.97607 9.98495 2.66622 9.82387 3.32141C9.80588 3.39459 9.78251 3.47004 9.73583 3.62082Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="reaction thumbs-down" role="button" aria-label="Thumbs down">
+            <svg width="16" height="16" viewBox="0 0 14.8333 12.8333" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0.75 6.08334C0.75 6.81971 1.34695 7.41667 2.08333 7.41667C3.1879 7.41667 4.08333 6.52124 4.08333 5.41667V2.75C4.08333 1.64543 3.1879 0.750002 2.08333 0.750002C1.34695 0.750002 0.75 1.34696 0.75 2.08334V6.08334Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.73583 9.2125L9.5583 8.63911C9.41282 8.16926 9.34008 7.93434 9.39602 7.7488C9.44127 7.5987 9.54062 7.46932 9.676 7.3842C9.84334 7.27897 10.0965 7.27897 10.6027 7.27897H10.8721C12.5854 7.27897 13.4421 7.27897 13.8468 6.7718C13.893 6.71384 13.9341 6.65221 13.9697 6.58756C14.281 6.0219 13.9271 5.25991 13.2193 3.73593C12.5698 2.33741 12.245 1.63815 11.642 1.22657C11.5836 1.18672 11.5237 1.14914 11.4622 1.11391C10.8274 0.750002 10.0408 0.750002 8.46761 0.750002H8.1264C6.22048 0.750002 5.26752 0.750002 4.67543 1.32369C4.08333 1.89738 4.08333 2.82071 4.08333 4.66738V5.31644C4.08333 6.28691 4.08333 6.77215 4.25556 7.21627C4.42779 7.6604 4.75757 8.02557 5.41713 8.75593L8.14474 11.7763C8.21315 11.852 8.24736 11.8899 8.27752 11.9162C8.55903 12.1611 8.99348 12.1336 9.2396 11.8551C9.26597 11.8253 9.29479 11.7834 9.35241 11.6996C9.44255 11.5686 9.48762 11.5031 9.5269 11.4382C9.87855 10.8572 9.98495 10.1671 9.82387 9.5119C9.80588 9.43872 9.78251 9.36327 9.73583 9.2125Z" stroke="#09090B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+      </div>
 
       <div class="user-row">
         <div class="bubble">I’m having trouble with my recent order</div>
@@ -658,16 +760,18 @@
           </svg>
         </span>
         <span class="placeholder">Ask a question…</span>
-        <span class="icon" aria-label="Microphone">
-          <svg width="20" height="20" viewBox="0 0 14.8333 18.1667" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M11.5833 4.91667V8.25C11.5833 10.5512 9.71785 12.4167 7.41667 12.4167C5.11548 12.4167 3.25 10.5512 3.25 8.25V4.91667C3.25 2.61548 5.11548 0.75 7.41667 0.75C9.71785 0.75 11.5833 2.61548 11.5833 4.91667Z" stroke="#71717A" stroke-width="1.5"/>
-            <path d="M14.0833 8.25C14.0833 11.9319 11.0986 14.9167 7.41667 14.9167M7.41667 14.9167C3.73477 14.9167 0.75 11.9319 0.75 8.25M7.41667 14.9167V17.4167M7.41667 17.4167H9.91667M7.41667 17.4167H4.91667" stroke="#71717A" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <div class="send-btn" aria-label="Send">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2C12.5523 2 13 2.44772 13 3V21C13 21.5523 12.5523 22 12 22C11.4477 22 11 21.5523 11 21V3C11 2.44772 11.4477 2 12 2ZM8 5C8.55228 5 9 5.44772 9 6V18C9 18.5523 8.55228 19 8 19C7.44772 19 7 18.5523 7 18V6C7 5.44772 7.44772 5 8 5ZM16 5C16.5523 5 17 5.44772 17 6V18C17 18.5523 16.5523 19 16 19C15.4477 19 15 18.5523 15 18V6C15 5.44772 15.4477 5 16 5ZM4 10C4.55228 10 5 10.4477 5 11V13C5 13.5523 4.55228 14 4 14C3.44772 14 3 13.5523 3 13V11C3 10.4477 3.44772 10 4 10ZM20 10C20.5523 10 21 10.4477 21 11V13C21 13.5523 20.5523 14 20 14C19.4477 14 19 13.5523 19 13V11C19 10.4477 19.4477 10 20 10Z" fill="white"/>
-          </svg>
+        <div class="input-actions">
+          <span class="icon" aria-label="Microphone">
+            <svg width="20" height="20" viewBox="0 0 14.8333 18.1667" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M11.5833 4.91667V8.25C11.5833 10.5512 9.71785 12.4167 7.41667 12.4167C5.11548 12.4167 3.25 10.5512 3.25 8.25V4.91667C3.25 2.61548 5.11548 0.75 7.41667 0.75C9.71785 0.75 11.5833 2.61548 11.5833 4.91667Z" stroke="#71717A" stroke-width="1.5"/>
+              <path d="M14.0833 8.25C14.0833 11.9319 11.0986 14.9167 7.41667 14.9167M7.41667 14.9167C3.73477 14.9167 0.75 11.9319 0.75 8.25M7.41667 14.9167V17.4167M7.41667 17.4167H9.91667M7.41667 17.4167H4.91667" stroke="#71717A" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div class="send-btn" aria-label="Send">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2C12.5523 2 13 2.44772 13 3V21C13 21.5523 12.5523 22 12 22C11.4477 22 11 21.5523 11 21V3C11 2.44772 11.4477 2 12 2ZM8 5C8.55228 5 9 5.44772 9 6V18C9 18.5523 8.55228 19 8 19C7.44772 19 7 18.5523 7 18V6C7 5.44772 7.44772 5 8 5ZM16 5C16.5523 5 17 5.44772 17 6V18C17 18.5523 16.5523 19 16 19C15.4477 19 15 18.5523 15 18V6C15 5.44772 15.4477 5 16 5ZM4 10C4.55228 10 5 10.4477 5 11V13C5 13.5523 4.55228 14 4 14C3.44772 14 3 13.5523 3 13V11C3 10.4477 3.44772 10 4 10ZM20 10C20.5523 10 21 10.4477 21 11V13C21 13.5523 20.5523 14 20 14C19.4477 14 19 13.5523 19 13V11C19 10.4477 19.4477 10 20 10Z" fill="white"/>
+            </svg>
+          </div>
         </div>
       </div>
     </div>
