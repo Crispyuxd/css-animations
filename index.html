@@ -162,12 +162,7 @@
     white-space: nowrap;
   }
   .header .icon-btn {
-    width: 20px;
-    height: 20px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    display: none;
   }
   .header .icon-btn svg { display: block; }
 
@@ -213,9 +208,7 @@
     animation: tw-bot1 var(--cycle) infinite both;
   }
   .bot-1-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    position: relative;
   }
 
   /* User bubble (pops from below) — padding-left: 32px per Figma */
@@ -253,12 +246,9 @@
   .bot-2 .tw-line-1 { animation: tw-bot2-line1 var(--cycle) infinite both; }
   .bot-2 .tw-line-2 { animation: tw-bot2-line2 var(--cycle) infinite both; }
 
-  /* Bot message block wrapper (text + meta, 8px gap) */
   .bot-2-block,
   .bot-3-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    position: relative;
   }
 
   /* ---------- Meta row (appears right after the agent's text) ---------- */
@@ -272,9 +262,11 @@
   .meta-1,
   .meta-2,
   .meta-3 {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 8px;
     opacity: 0;
-    transform: translate3d(0, 4px, 0);
-    will-change: transform, opacity;
   }
   .meta-0 { animation: meta0FadeIn var(--cycle) var(--ease-out-quart) infinite both; }
   .meta-1 { animation: meta1FadeIn var(--cycle) var(--ease-out-quart) infinite both; }
@@ -324,9 +316,7 @@
     align-items: center;
     gap: 12px;
     opacity: 0;
-    transform: translate3d(0, 4px, 0);
     animation: connectedIn var(--cycle) var(--ease-out-quart) infinite both;
-    will-change: transform, opacity;
   }
   .connected-divider .divider-line {
     flex: 1;
@@ -374,9 +364,7 @@
     animation: tw-bot4 var(--cycle) infinite both;
   }
   .bot-4-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    position: relative;
   }
 
   /* ---------- Input ---------- */
@@ -434,71 +422,71 @@
 
   /* ---------- Keyframes ---------- */
 
-  /* Bot 1 typewriter: 20 chars at 2→4.8% (~31ms/char) */
+  /* Bot 1 typewriter: short text only fills ~45% of container width, so clip-path
+     reveals it early. Use more steps (50) over a longer window to match the
+     visual reveal speed of longer messages. */
+  /* Bot 1: starts at 3%, steps(50) over 7% */
   @keyframes tw-bot1 {
     0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    2%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(20, end); }
-    4.8%, 100% { clip-path: inset(0 0% 0 0); }
+    3%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    10%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
-  /* User-1 bubble iMessage pop: 12→15% */
+  /* User-1 bubble: pops at 14→17% */
   @keyframes iMessagePop {
-    0%, 12%   { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
-    15%, 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    0%, 14%   { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
+    17%, 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
 
-  /* Bot 2 line 1: 53 chars at 18→25% (~29ms/char) */
+  /* Bot 2 line 1: starts at 21%, steps(50) over 7% */
   @keyframes tw-bot2-line1 {
-    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    18%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(53, end); }
-    25%, 100% { clip-path: inset(0 0% 0 0); }
+    0%    { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    21%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    28%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
-  /* Bot 2 line 2: 14 chars at 25→27% (~31ms/char, kicks in immediately after line 1) */
+  /* Bot 2 line 2: continues at 28%, steps(50) over 7% */
   @keyframes tw-bot2-line2 {
-    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    25%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(14, end); }
-    27%, 100% { clip-path: inset(0 0% 0 0); }
+    0%    { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    28%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    35%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
-  /* Meta 0 (under bot-1): fades in 5→7%, fades out 16→18% before bot-2 (next agent msg) */
+  /* Meta 0: fades in after bot-1, fades out before user-1 (14%) */
   @keyframes meta0FadeIn {
-    0%, 5%   { opacity: 0; transform: translate3d(0, 4px, 0); }
-    7%       { opacity: 1; transform: translate3d(0, 0, 0); }
-    16%      { opacity: 1; transform: translate3d(0, 0, 0); }
-    18%      { opacity: 0; transform: translate3d(0, 4px, 0); }
-    100%     { opacity: 0; transform: translate3d(0, 4px, 0); }
+    0%, 7%   { opacity: 0; }
+    9%       { opacity: 1; }
+    12%      { opacity: 1; }
+    14%, 100% { opacity: 0; }
   }
 
-  /* Meta 1 (under bot-2): fades in 28→30%, fades out 42→43% before Mark Kent connects */
+  /* Meta 1: fades in after bot-2 L2, fades out before connected divider (44%) */
   @keyframes meta1FadeIn {
-    0%, 28% { opacity: 0; transform: translate3d(0, 4px, 0); }
-    30%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    42%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    43%     { opacity: 0; transform: translate3d(0, 4px, 0); }
-    100%    { opacity: 0; transform: translate3d(0, 4px, 0); }
+    0%, 33% { opacity: 0; }
+    35%     { opacity: 1; }
+    40%     { opacity: 1; }
+    42%, 100% { opacity: 0; }
   }
 
   /* Mark Kent Connected divider: 44→47% */
   @keyframes connectedIn {
-    0%, 44%   { opacity: 0; transform: translate3d(0, 4px, 0); }
-    47%, 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    0%, 44%   { opacity: 0; }
+    47%, 100% { opacity: 1; }
   }
 
-  /* Bot 3 typewriter: starts with the divider at 44%, 35 chars through 49% (~31ms/char) */
+  /* Bot 3 typewriter: steps(50) over 7% — matches all other typewriters */
   @keyframes tw-bot3 {
-    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    44%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(35, end); }
-    49%, 100% { clip-path: inset(0 0% 0 0); }
+    0%    { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    44%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    51%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
-  /* Meta 2 (under bot-3): fades in 49→51%, fades out 63→64% before bot-4 (next agent msg) */
+  /* Meta 2: fades out right before user-2 appears (58%) */
   @keyframes meta2FadeIn {
-    0%, 49% { opacity: 0; transform: translate3d(0, 4px, 0); }
-    51%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    63%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    64%     { opacity: 0; transform: translate3d(0, 4px, 0); }
-    100%    { opacity: 0; transform: translate3d(0, 4px, 0); }
+    0%, 51% { opacity: 0; }
+    53%     { opacity: 1; }
+    56%     { opacity: 1; }
+    58%, 100% { opacity: 0; }
   }
 
   /* User-2 bubble iMessage pop: 58→61% (right after scroll-up at 56-58%) */
@@ -507,19 +495,17 @@
     61%, 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
 
-  /* Bot 4 typewriter: 50 chars at 65→72% (~31ms/char, starts right after scroll-up at 63-65%) */
+  /* Bot 4 typewriter: steps(50) over 7% — matches all other typewriters */
   @keyframes tw-bot4 {
-    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    65%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    0%    { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    65%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
     72%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
-  /* Meta 3 appears RIGHT AFTER bot-4 text ends (72→74%) */
+  /* Meta 3: appears after bot-4 finishes, stays visible */
   @keyframes meta3FadeIn {
-    0%, 72% { opacity: 0; transform: translate3d(0, 4px, 0); }
-    74%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    92%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    95%, 100% { opacity: 0; transform: translate3d(0, 4px, 0); }
+    0%, 72% { opacity: 0; }
+    74%, 100% { opacity: 1; }
   }
 
   /* Ambient twinkle on the header sparkle — gentle scale + opacity breathe */

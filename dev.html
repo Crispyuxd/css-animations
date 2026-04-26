@@ -131,12 +131,7 @@
     white-space: nowrap;
   }
   .header .icon-btn {
-    width: 20px;
-    height: 20px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    display: none;
   }
   .header .icon-btn svg { display: block; }
 
@@ -174,9 +169,7 @@
     animation: tw-bot1 var(--cycle) infinite both;
   }
   .bot-1-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    position: relative;
   }
 
   .user-row {
@@ -213,9 +206,7 @@
 
   .bot-2-block,
   .bot-3-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    position: relative;
   }
 
   .meta {
@@ -228,9 +219,11 @@
   .meta-1,
   .meta-2,
   .meta-3 {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 8px;
     opacity: 0;
-    transform: translate3d(0, 4px, 0);
-    will-change: transform, opacity;
   }
   .meta-0 { animation: meta0FadeIn var(--cycle) var(--ease-out-quart) infinite both; }
   .meta-1 { animation: meta1FadeIn var(--cycle) var(--ease-out-quart) infinite both; }
@@ -279,9 +272,7 @@
     align-items: center;
     gap: 12px;
     opacity: 0;
-    transform: translate3d(0, 4px, 0);
     animation: connectedIn var(--cycle) var(--ease-out-quart) infinite both;
-    will-change: transform, opacity;
   }
   .connected-divider .divider-line {
     flex: 1;
@@ -326,9 +317,7 @@
     animation: tw-bot4 var(--cycle) infinite both;
   }
   .bot-4-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    position: relative;
   }
 
   .input-wrap {
@@ -383,60 +372,57 @@
 
   @keyframes tw-bot1 {
     0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    2%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(20, end); }
-    4.8%, 100% { clip-path: inset(0 0% 0 0); }
+    3%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    10%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
   @keyframes iMessagePop {
-    0%, 12%   { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
-    15%, 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    0%, 14%   { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.85); }
+    17%, 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
 
   @keyframes tw-bot2-line1 {
-    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    18%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(53, end); }
-    25%, 100% { clip-path: inset(0 0% 0 0); }
+    0%    { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    21%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    28%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
   @keyframes tw-bot2-line2 {
-    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    25%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(14, end); }
-    27%, 100% { clip-path: inset(0 0% 0 0); }
+    0%    { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    28%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    35%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
   @keyframes meta0FadeIn {
-    0%, 5%   { opacity: 0; transform: translate3d(0, 4px, 0); }
-    7%       { opacity: 1; transform: translate3d(0, 0, 0); }
-    16%      { opacity: 1; transform: translate3d(0, 0, 0); }
-    18%      { opacity: 0; transform: translate3d(0, 4px, 0); }
-    100%     { opacity: 0; transform: translate3d(0, 4px, 0); }
+    0%, 7%   { opacity: 0; }
+    9%       { opacity: 1; }
+    12%      { opacity: 1; }
+    14%, 100% { opacity: 0; }
   }
 
   @keyframes meta1FadeIn {
-    0%, 28% { opacity: 0; transform: translate3d(0, 4px, 0); }
-    30%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    42%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    43%     { opacity: 0; transform: translate3d(0, 4px, 0); }
-    100%    { opacity: 0; transform: translate3d(0, 4px, 0); }
+    0%, 33% { opacity: 0; }
+    35%     { opacity: 1; }
+    40%     { opacity: 1; }
+    42%, 100% { opacity: 0; }
   }
 
   @keyframes connectedIn {
-    0%, 44%   { opacity: 0; transform: translate3d(0, 4px, 0); }
-    47%, 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    0%, 44%   { opacity: 0; }
+    47%, 100% { opacity: 1; }
   }
 
   @keyframes tw-bot3 {
-    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    44%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(35, end); }
-    49%, 100% { clip-path: inset(0 0% 0 0); }
+    0%    { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    44%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    51%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
   @keyframes meta2FadeIn {
-    0%, 49% { opacity: 0; transform: translate3d(0, 4px, 0); }
-    51%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    63%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    64%     { opacity: 0; transform: translate3d(0, 4px, 0); }
-    100%    { opacity: 0; transform: translate3d(0, 4px, 0); }
+    0%, 51% { opacity: 0; }
+    53%     { opacity: 1; }
+    56%     { opacity: 1; }
+    58%, 100% { opacity: 0; }
   }
 
   @keyframes iMessagePop2 {
@@ -445,16 +431,14 @@
   }
 
   @keyframes tw-bot4 {
-    0%   { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
-    65%  { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
+    0%    { clip-path: inset(0 100% 0 0); animation-timing-function: linear; }
+    65%   { clip-path: inset(0 100% 0 0); animation-timing-function: steps(50, end); }
     72%, 100% { clip-path: inset(0 0% 0 0); }
   }
 
   @keyframes meta3FadeIn {
-    0%, 72% { opacity: 0; transform: translate3d(0, 4px, 0); }
-    74%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    92%     { opacity: 1; transform: translate3d(0, 0, 0); }
-    95%, 100% { opacity: 0; transform: translate3d(0, 4px, 0); }
+    0%, 72% { opacity: 0; }
+    74%, 100% { opacity: 1; }
   }
 
   @keyframes sparklePulse {
